@@ -1,0 +1,21 @@
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Personal viva notes (never committed)
+VIVA_CHEATSHEET.md
+
+# Scratch copies made during the live demo (the evidence/ copies are kept)
+/sample.txt
+/backup-copy*
+/restored-copy*
+
+# Holds the final commit hash, so it is submitted with the report, not committed
+evidence/run_manifest.txt
