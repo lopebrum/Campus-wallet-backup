@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /service
+plugins: anyio-4.16.0
+collecting ... collected 11 items
+
+tests/test_edge_cases.py::test_empty_upload_is_rejected PASSED           [  9%]
+tests/test_edge_cases.py::test_upload_without_token_is_rejected PASSED   [ 18%]
+tests/test_edge_cases.py::test_oversize_upload_is_rejected PASSED        [ 27%]
+tests/test_edge_cases.py::test_missing_file_field_is_rejected PASSED     [ 36%]
+tests/test_edge_cases.py::test_unknown_ids_and_bad_copy_kind PASSED      [ 45%]
+tests/test_edge_cases.py::test_path_traversal_name_stays_inside_prefix PASSED [ 54%]
+tests/test_edge_cases.py::test_corrupted_backup_is_detected_on_restore PASSED [ 63%]
+tests/test_edge_cases.py::test_receipt_recovers_byte_identical[receipt_almaty_cafe.pdf] PASSED [ 72%]
+tests/test_edge_cases.py::test_receipt_recovers_byte_identical[university_bookstore_invoice.png] PASSED [ 81%]
+tests/test_integration.py::test_health PASSED                            [ 90%]
+tests/test_integration.py::test_upload_backup_loss_and_restore PASSED    [100%]
+
+============================= 11 passed in 10.92s ==============================

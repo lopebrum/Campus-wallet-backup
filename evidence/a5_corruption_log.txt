@@ -1,0 +1,1 @@
+api-1  | {"ts": "2026-12-07T16:21:58.077+00:00", "level": "ERROR", "service": "api", "event": "file.restore_checksum_mismatch", "file_id": "8423dc59-e421-4411-8b94-3e096e39a05d", "sha256": "eced36a880d5d12890461feebe74a210e37f108fd1b03e4d60e0254fda8036ed", "expected_sha256": "c2d2f56a35c93d8026b0ac80fbe6b9f2c3c86a63bf91fef38e510622a384b9ab", "duration_ms": 68.32}

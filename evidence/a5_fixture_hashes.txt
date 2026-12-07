@@ -1,0 +1,2 @@
+11ac37c2ff9a562f4fcbef7e41c24da281c65615b8fe87a854c7e63ada65dd6d *tests/fixtures/receipt_almaty_cafe.pdf
+1acdd265815a9cc1898949937963a152676294ebe0af1e22938c354c95f83950 *tests/fixtures/university_bookstore_invoice.png
