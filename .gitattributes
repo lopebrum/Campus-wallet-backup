@@ -1,0 +1,13 @@
+# Keep bytes stable on Windows clones (core.autocrlf=true):
+# fixtures are hashed by the tests, scripts run inside Linux containers.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf
+.env.example text eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.pptx binary
