@@ -1,13 +1,19 @@
-"""Backup worker: copy each original to backups/ and prove the copy is exact.
+"""Backup worker: write wallet receipts, then back up and verify objects.
 
-Loop: claim a job -> hash the original -> server-side copy -> hash the
-backup -> mark VERIFIED only if both hashes equal the catalogue SHA-256.
+Each loop iteration does one unit of work:
+  1. if a transfer's receipt is still PENDING, generate it (receipts.py);
+  2. otherwise claim a backup job -> hash the original -> server-side copy
+     -> hash the backup -> mark VERIFIED only if both hashes equal the
+     catalogue SHA-256.
 Any mismatch or error returns the job to PENDING (retry) or FAILED.
+Two workers (worker-1, worker-2) run the same code; the lease in
+db.claim_job() and the worker_id check in db.mark_verified() keep them
+from finishing the same job twice.
 """
 import logging
 import time
 
-from . import db, storage
+from . import db, receipts, storage
 from .config import settings
 from .integrity import digests_match
 from .jsonlog import elapsed_ms, get_logger, log_event
@@ -72,6 +78,12 @@ def run() -> None:
     log_event(log, "worker.started", worker_id=settings.worker_id, run_id=settings.run_id)
     while True:
         try:
+            receipt = receipts.generate_one_receipt()
+            if receipt:
+                log_event(log, "receipt.generated", file_id=receipt["file_id"],
+                          transfer_id=receipt["transfer_id"], sha256=receipt["sha256"],
+                          key=receipt["key"], first_writer=receipt["won"])
+                continue
             job = db.claim_job()
             if job:
                 log_event(log, "backup.claimed", file_id=job["file_id"],
