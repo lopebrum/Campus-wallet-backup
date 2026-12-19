@@ -1,0 +1,24 @@
+== 2026-12-19 16:01:41 QST yb_servers() via yb1
+ host | port | node_type | cloud  |   region    | zone  
+------+------+-----------+--------+-------------+-------
+ yb1  | 5433 | primary   | cloud1 | datacenter1 | rack1
+ yb2  | 5433 | primary   | cloud1 | datacenter1 | rack1
+ yb3  | 5433 | primary   | cloud1 | datacenter1 | rack1
+(3 rows)
+
+== yugabyted status (yb1)
+| Status     : Running.                                                                   |
+| YSQL Status: Ready                                                                      |
+| Replication Factor: 3                                                                          |
+| YugabyteDB UI: http://yb1:15433                                                           |
+| Data Dir   : /home/yugabyte/yb_data/data                                                |
+== tablet servers (ALIVE / DEAD)
+  yb1:9100 ALIVE
+  yb2:9100 ALIVE
+  yb3:9100 ALIVE
+== Raft per tablet: leader and replicas of each wallet/catalogue table
+  accounts        8528f2c0  yb1:9100=FOLLOWER yb2:9100=FOLLOWER yb3:9100=LEADER 
+  transfers       84c86d48  yb1:9100=FOLLOWER yb2:9100=FOLLOWER yb3:9100=LEADER 
+  ledger_entries  2d0ddfe2  yb3:9100=FOLLOWER yb2:9100=LEADER yb1:9100=FOLLOWER 
+  files           12b46c25  yb3:9100=FOLLOWER yb2:9100=FOLLOWER yb1:9100=LEADER 
+  backup_jobs     3ce88bf9  yb3:9100=FOLLOWER yb2:9100=FOLLOWER yb1:9100=LEADER 

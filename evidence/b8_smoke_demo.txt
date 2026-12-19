@@ -1,0 +1,25 @@
+
+== Health ==
+{"status":"ok","run_id":"nur-endterm-01"}
+
+== A3 upload sample.txt ==
+{"file_id":"2e03b721-4d4b-473d-a0e2-62edbc1e48f7","sha256":"bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88","status":"UPLOADED","run_id":"nur-endterm-01"}
+
+
+== Wait for BACKED_UP / VERIFIED ==
+{"file":{"file_id":"2e03b721-4d4b-473d-a0e2-62edbc1e48f7","run_id":"nur-endterm-01","owner_name":"student-a","original_name":"sample.txt","file_kind":"UPLOAD","transfer_id":null,"sha256":"bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88","size_bytes":44,"status":"BACKED_UP"},"backup_job":{"status":"VERIFIED","worker_id":"worker-1","attempts":1,"last_error":null}}
+
+
+== Hash comparison: local vs backup ==
+bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88 *sample.txt
+bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88 *backup-copy-sample.txt
+
+== A4 delete original originals/nur-endterm-01/2e03b721-4d4b-473d-a0e2-62edbc1e48f7/sample.txt ==
+Deleted original object for the recovery exercise: originals/nur-endterm-01/2e03b721-4d4b-473d-a0e2-62edbc1e48f7/sample.txt
+original download now returns HTTP 404
+
+== A4 restore from verified backup ==
+{"file_id":"2e03b721-4d4b-473d-a0e2-62edbc1e48f7","status":"RESTORED","restored_key":"restored/nur-endterm-01/2e03b721-4d4b-473d-a0e2-62edbc1e48f7/sample.txt","sha256":"bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88"}
+bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88 *sample.txt
+bcbc4796f9de1c362366fa4180f7a9ade7b3e114dd438a6f08966fbf4aa2fc88 *restored-copy-sample.txt
+RESTORE TEST PASSED

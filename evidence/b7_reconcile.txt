@@ -1,0 +1,15 @@
+== 2026-12-19 16:25:25 QST reconciliation via yb1
+     run_id     | accounts | total_balance 
+----------------+----------+---------------
+ nur-endterm-01 |        5 |       1200.00
+(1 row)
+
+     run_id     |    status     | count 
+----------------+---------------+-------
+ nur-endterm-01 | RECEIPT_READY |   222
+(1 row)
+
+ transfer_id | entries | debits | credits | net 
+-------------+---------+--------+---------+-----
+(0 rows)
+

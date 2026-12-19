@@ -1,0 +1,9 @@
+{"transfer_id":"0d3858ef-0c55-4324-86c5-f46860125458","run_id":"nur-endterm-01","idempotency_key":"pay-nur-endterm-01-001","from_account":"c744b02f-655e-46f8-ab7a-c5a2e58695d0","to_account":"9f8d4bd8-4f76-4f66-a361-52d78f4aced4","amount":"25.00","status":"RECEIPT_READY","receipt":{"file_id":"4841998b-5975-4aa7-8703-14a9524cc29d","run_id":"nur-endterm-01","owner_name":"wallet-service","original_name":"receipt-0d3858ef-0c55-4324-86c5-f46860125458.json","file_kind":"RECEIPT","transfer_id":"0d3858ef-0c55-4324-86c5-f46860125458","sha256":"788040a851f1926b5a07e87357dd4ecd99ad577c3a244322fdac6e68aec9da0a","size_bytes":541,"status":"BACKED_UP"}}
+HTTP 200
+== balances after replay
+[{"account_id":"c744b02f-655e-46f8-ab7a-c5a2e58695d0","owner_name":"Alice-nur-endterm-01","balance":"975.00"},{"account_id":"9f8d4bd8-4f76-4f66-a361-52d78f4aced4","owner_name":"Bob-nur-endterm-01","balance":"125.00"}]
+== ledger after replay
+[{"entry_id":"b4b23b94-fbcf-4371-81dd-22d10e3ce83e","account_id":"9f8d4bd8-4f76-4f66-a361-52d78f4aced4","direction":"CREDIT","amount":"25.00"},{"entry_id":"ba94529f-5cba-4ea5-aacd-a5d9fbca65f3","account_id":"c744b02f-655e-46f8-ab7a-c5a2e58695d0","direction":"DEBIT","amount":"25.00"}]
+== same key, different amount (30.00)
+{"detail":"Idempotency-Key was already used for a different transfer"}
+HTTP 409

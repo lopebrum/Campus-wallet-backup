@@ -1,0 +1,2 @@
+788040a851f1926b5a07e87357dd4ecd99ad577c3a244322fdac6e68aec9da0a *receipt-original.json
+788040a851f1926b5a07e87357dd4ecd99ad577c3a244322fdac6e68aec9da0a *receipt-backup.json

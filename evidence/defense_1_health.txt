@@ -1,0 +1,13 @@
+[2m$ git log -1 --oneline --decorate 2>/dev/null || echo "(not a git checkout)"[0m
+bfd70de (HEAD -> main) fix(repo): add .gitattributes so fixtures and scripts keep their bytes on Windows clones
+[2m$ "${DC[@]}" ps --format "table {{.Service}}\t{{.Status}}"[0m
+SERVICE           STATUS
+api               Up 2 minutes (healthy)
+backup-worker-1   Up 2 minutes
+backup-worker-2   Up 2 minutes
+minio             Up 3 minutes (healthy)
+yb1               Up 3 minutes (healthy)
+yb2               Up 3 minutes (healthy)
+yb3               Up 3 minutes (healthy)
+[2m$ curl -s $API/health; echo[0m
+{"status":"ok","run_id":"nur-endterm-01"}

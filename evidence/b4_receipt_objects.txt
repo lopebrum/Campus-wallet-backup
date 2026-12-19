@@ -1,0 +1,5 @@
+== aws s3 ls originals/nur-endterm-01/receipts/
+2026-12-19 15:59:49        541 0d3858ef-0c55-4324-86c5-f46860125458.json
+2026-12-19 16:00:03        547 2c8791b6-cf55-44e5-bcfd-d5a7df4d609f.json
+== aws s3 ls backups/nur-endterm-01/4841998b-5975-4aa7-8703-14a9524cc29d/
+2026-12-19 15:59:49        541 receipt-0d3858ef-0c55-4324-86c5-f46860125458.json

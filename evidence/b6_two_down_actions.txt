@@ -1,0 +1,13 @@
+stop yb2+yb3 begin: 2026-12-19T11:22:34 UTC
+ Container campus-wallet-backup-yb3-1 Stopping 
+ Container campus-wallet-backup-yb2-1 Stopping 
+ Container campus-wallet-backup-yb3-1 Stopped 
+ Container campus-wallet-backup-yb2-1 Stopped 
+stop yb2+yb3 done:  2026-12-19T11:22:36 UTC
+GET /health during outage (11:23:21 UTC): {"detail":"Dependency unavailable: OperationalError"} HTTP 503
+start yb2+yb3 begin: 2026-12-19T11:23:29 UTC
+ Container campus-wallet-backup-yb3-1 Starting 
+ Container campus-wallet-backup-yb2-1 Starting 
+ Container campus-wallet-backup-yb3-1 Started 
+ Container campus-wallet-backup-yb2-1 Started 
+start yb2+yb3 done:  2026-12-19T11:23:30 UTC

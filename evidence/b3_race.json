@@ -1,0 +1,16 @@
+{
+  "request_A": [
+    409,
+    "Insufficient balance"
+  ],
+  "request_B": [
+    201,
+    "posted"
+  ],
+  "poor_final_balance": "20.00",
+  "receiver_balances": [
+    "0.00",
+    "80.00"
+  ],
+  "result": "PASS: exactly one transfer posted"
+}

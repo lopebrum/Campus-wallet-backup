@@ -1,0 +1,37 @@
+== 16:30:40 workers recreated with WORKER_DELAY_SECONDS=10, LEASE_SECONDS=15
+== 16:30:49 keep only worker-1 running, so it is the one that claims the job
+ Container campus-wallet-backup-backup-worker-2-1 Stopping 
+ Container campus-wallet-backup-backup-worker-2-1 Stopped 
+== 16:30:53 uploaded file_id=ea767260-b4b1-40ba-8f2e-0d9b4101c938
+== 16:30:54 worker-1 has claimed the job and is inside its 10s delay:
+ status  | worker_id | attempts |          lease_until          | file_status 
+---------+-----------+----------+-------------------------------+-------------
+ RUNNING | worker-1  |        1 | 2026-12-19 11:31:08.950622+00 | UPLOADED
+(1 row)
+
+== 16:30:55 start worker-2, then stop worker-1 before it finishes
+ Container campus-wallet-backup-yb1-1 Waiting 
+ Container campus-wallet-backup-minio-1 Waiting 
+ Container campus-wallet-backup-minio-1 Healthy 
+ Container campus-wallet-backup-yb1-1 Healthy 
+ Container campus-wallet-backup-backup-worker-2-1 Starting 
+ Container campus-wallet-backup-backup-worker-2-1 Started 
+ Container campus-wallet-backup-backup-worker-1-1 Stopping 
+ Container campus-wallet-backup-backup-worker-1-1 Stopped 
+== 16:30:57 worker-1 stopped; job is still RUNNING/worker-1 until the lease expires:
+ status  | worker_id | attempts |          lease_until          | file_status 
+---------+-----------+----------+-------------------------------+-------------
+ RUNNING | worker-1  |        1 | 2026-12-19 11:31:08.950622+00 | UPLOADED
+(1 row)
+
+== waiting for worker-2 to reclaim the expired lease and verify the backup ...
+== 16:31:20 final state:
+  status  | worker_id | attempts | lease_until | file_status 
+----------+-----------+----------+-------------+-------------
+ VERIFIED | worker-2  |        2 |             | BACKED_UP
+(1 row)
+
+== worker-2 log lines for this file
+{"ts": "2026-12-19T11:31:09.590+00:00", "level": "INFO", "service": "backup-worker", "event": "backup.claimed", "file_id": "ea767260-b4b1-40ba-8f2e-0d9b4101c938", "job_id": "fa5622bd-f6f9-4e4b-9d2d-de8bed9ed3e7", "attempts": 2}
+{"ts": "2026-12-19T11:31:19.721+00:00", "level": "INFO", "service": "backup-worker", "event": "backup.verified", "file_id": "ea767260-b4b1-40ba-8f2e-0d9b4101c938", "sha256": "66c8ab6c4b81cea19f467a36e3bdb8d7deeb9260ff061ed0b84f9a43619d7c7d", "backup_key": "backups/nur-endterm-01/ea767260-b4b1-40ba-8f2e-0d9b4101c938/lease-test.txt", "attempts": 2, "duration_ms": 10131.17}
+== 16:31:21 back to normal: both workers, WORKER_DELAY_SECONDS=0

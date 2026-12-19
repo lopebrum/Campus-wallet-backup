@@ -1,5 +1,9 @@
 # Endterm runbook: A1 → A5, with expected output
 
+> After the final-project upgrade, `GET /files/{id}` also returns
+> `"file_kind":"UPLOAD","transfer_id":null`, and the full suite is 27 tests
+> (A5 still runs the one endterm test). For B1–B9 see [RUNBOOK_FINAL.md](RUNBOOK_FINAL.md).
+
 Run every command from the repository root in **one** terminal (bash, zsh,
 or Git Bash/WSL on Windows). Values in `<angle brackets>` differ on every
 run; everything else should match exactly.
@@ -292,7 +296,7 @@ Fixture hashes (committed files, identical on every machine):
 
 ```
 11ac37c2ff9a562f4fcbef7e41c24da281c65615b8fe87a854c7e63ada65dd6d  tests/fixtures/receipt_almaty_cafe.pdf
-1acdd265815a9cc1898949937963a152676294ebe0af1e22938c354c95f83950  tests/fixtures/university_bookstore_invoice.png
+3288af65070fc38356865baa204f1a67a0fe5b2a64ff8c3a67a1c81d257eba30  tests/fixtures/university_bookstore_invoice.png
 ```
 
 The corruption test leaves this line in `docker compose logs api` (good evidence):

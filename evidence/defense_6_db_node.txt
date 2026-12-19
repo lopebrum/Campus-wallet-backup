@@ -1,0 +1,62 @@
+== Raft per tablet: leader and replicas of each wallet/catalogue table
+  accounts        8528f2c0  yb3:9100=FOLLOWER yb2:9100=LEADER yb1:9100=FOLLOWER 
+  transfers       84c86d48  yb1:9100=FOLLOWER yb2:9100=FOLLOWER yb3:9100=LEADER 
+  ledger_entries  2d0ddfe2  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  files           12b46c25  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  backup_jobs     3ce88bf9  yb3:9100=FOLLOWER yb2:9100=LEADER yb1:9100=FOLLOWER 
+-- 16:32:04 stopping yb2
+ Container campus-wallet-backup-yb2-1 Stopping 
+ Container campus-wallet-backup-yb2-1 Stopped 
+2026-12-19T11:32:19+00:00  503  13985.6 ms {"detail":"Database unavailable: ConnectionTimeout"}
+2026-12-19T11:32:39+00:00  201  19746.1 ms 
+2026-12-19T11:32:47+00:00  201   8100.3 ms 
+2026-12-19T11:32:55+00:00  201   8110.2 ms 
+2026-12-19T11:33:03+00:00  201   8075.2 ms 
+2026-12-19T11:33:11+00:00  201   8083.1 ms 
+2026-12-19T11:33:19+00:00  201   8072.0 ms 
+2026-12-19T11:33:28+00:00  201   8083.3 ms 
+2026-12-19T11:33:36+00:00  201   8068.0 ms 
+2026-12-19T11:33:44+00:00  201   8072.8 ms 
+2026-12-19T11:33:52+00:00  201   8109.8 ms 
+2026-12-19T11:34:00+00:00  201   8080.7 ms 
+
+summary: {'503': 1, '201': 11}
+-- with yb2 down (it may still show ALIVE for up to a minute):
+== tablet servers (ALIVE / DEAD)
+  yb1:9100 ALIVE
+  yb3:9100 ALIVE
+  yb2:9100 DEAD
+== Raft per tablet: leader and replicas of each wallet/catalogue table
+  accounts        8528f2c0  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  transfers       84c86d48  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  ledger_entries  2d0ddfe2  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  files           12b46c25  yb1:9100=FOLLOWER yb2:9100=FOLLOWER yb3:9100=LEADER 
+  backup_jobs     3ce88bf9  yb1:9100=LEADER yb2:9100=FOLLOWER yb3:9100=FOLLOWER 
+-- 16:34:56 starting yb2
+ Container campus-wallet-backup-yb2-1 Starting 
+ Container campus-wallet-backup-yb2-1 Started 
+== tablet servers (ALIVE / DEAD)
+  yb1:9100 ALIVE
+  yb2:9100 ALIVE
+  yb3:9100 ALIVE
+== Raft per tablet: leader and replicas of each wallet/catalogue table
+  accounts        8528f2c0  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  transfers       84c86d48  yb1:9100=FOLLOWER yb2:9100=FOLLOWER yb3:9100=LEADER 
+  ledger_entries  2d0ddfe2  yb1:9100=FOLLOWER yb2:9100=LEADER yb3:9100=FOLLOWER 
+  files           12b46c25  yb3:9100=LEADER yb2:9100=FOLLOWER yb1:9100=FOLLOWER 
+  backup_jobs     3ce88bf9  yb3:9100=FOLLOWER yb2:9100=FOLLOWER yb1:9100=LEADER 
+== 2026-12-19 16:35:15 QST reconciliation via yb1
+     run_id     | accounts | total_balance 
+----------------+----------+---------------
+ nur-endterm-01 |       38 |       6881.00
+(1 row)
+
+     run_id     |    status     | count 
+----------------+---------------+-------
+ nur-endterm-01 | RECEIPT_READY |   404
+(1 row)
+
+ transfer_id | entries | debits | credits | net 
+-------------+---------+--------+---------+-----
+(0 rows)
+
