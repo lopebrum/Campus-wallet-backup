@@ -1,26 +1,39 @@
-"""HTTP API for upload, catalogue lookup, download and restore.
+"""HTTP API: wallet transfers, file upload, catalogue, download and restore.
 
 Routes and status codes match the lab's Part C reference:
     GET  /health                                200 / 503
+    POST /accounts                              201 / 401 / 409 / 422
+    GET  /accounts                              200
+    POST /transfers                             201 new / 200 replay /
+                                                401 / 404 / 409 / 422
+    GET  /transfers/{transfer_id}               200 / 404
+    GET  /ledger/{transfer_id}                  200 / 404
+    GET  /reconcile                             200
     POST /files                                 201 / 401 / 413 / 422
     GET  /files                                 200
     GET  /files/{file_id}                       200 / 404
     GET  /files/{file_id}/download/{copy_kind}  200 / 404 / 422
     POST /files/{file_id}/restore               200 / 401 / 404 / 409 / 500
+Any route returns 503 when YugabyteDB cannot serve the request (for
+example after losing the Raft majority): it fails, it never fakes success.
 """
 import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from io import BytesIO
 from pathlib import PurePosixPath
 
+import psycopg
 from botocore.exceptions import ClientError
-from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
 
-from . import db, storage
+from . import db, storage, wallet
 from .config import settings
+from .db import money
 from .integrity import CHUNK_SIZE, digests_match, sha256_stream
 from .jsonlog import elapsed_ms, get_logger, log_event
 
@@ -38,7 +51,28 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Campus Wallet File Backup and Recovery", lifespan=lifespan)
+app = FastAPI(title="Campus Wallet, Receipt Backup and Recovery", lifespan=lifespan)
+
+
+@app.exception_handler(psycopg.OperationalError)
+async def database_unavailable(request: Request, exc: psycopg.OperationalError):
+    """Connection lost, timeout, or a conflict that survived every retry.
+    The transaction was rolled back, so report an honest 503."""
+    log_event(log, "db.unavailable", logging.ERROR, path=request.url.path,
+              error=f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}")
+    return JSONResponse(status_code=503,
+                        content={"detail": f"Database unavailable: {type(exc).__name__}"})
+
+
+class AccountIn(BaseModel):
+    owner_name: str = Field(min_length=1, max_length=60)
+    initial_balance: Decimal = Field(ge=0, le=999999, decimal_places=2)
+
+
+class TransferIn(BaseModel):
+    from_account: uuid.UUID
+    to_account: uuid.UUID
+    amount: Decimal = Field(gt=0, le=100000, decimal_places=2)
 
 
 # --- helpers -----------------------------------------------------------------
@@ -64,9 +98,24 @@ def public_file(row: dict) -> dict:
         "run_id": row["run_id"],
         "owner_name": row["owner_name"],
         "original_name": row["original_name"],
+        "file_kind": row["file_kind"],
+        "transfer_id": str(row["transfer_id"]) if row["transfer_id"] else None,
         "sha256": row["sha256"],
         "size_bytes": row["size_bytes"],
         "status": row["status"],
+    }
+
+
+def public_transfer(row: dict, receipt: dict | None) -> dict:
+    return {
+        "transfer_id": str(row["transfer_id"]),
+        "run_id": row["run_id"],
+        "idempotency_key": row["idempotency_key"],
+        "from_account": str(row["from_account"]),
+        "to_account": str(row["to_account"]),
+        "amount": money(row["amount"]),
+        "status": row["status"],
+        "receipt": public_file(receipt) if receipt else None,
     }
 
 
@@ -80,6 +129,83 @@ def health():
         return {"status": "ok", "run_id": settings.run_id}
     except Exception as exc:
         raise HTTPException(503, f"Dependency unavailable: {type(exc).__name__}")
+
+
+@app.post("/accounts", status_code=201)
+def create_account(body: AccountIn, x_admin_token: str | None = Header(default=None)):
+    require_admin(x_admin_token)
+    try:
+        account_id = wallet.create_account(body.owner_name, body.initial_balance)
+    except wallet.DuplicateOwner:
+        raise HTTPException(409, "This owner_name already exists in this run")
+    log_event(log, "account.created", account_id=account_id, owner_name=body.owner_name,
+              balance=money(body.initial_balance))
+    return {"account_id": str(account_id), "owner_name": body.owner_name,
+            "balance": money(body.initial_balance), "run_id": settings.run_id}
+
+
+@app.get("/accounts")
+def list_accounts():
+    return [{"account_id": str(r["account_id"]), "owner_name": r["owner_name"],
+             "balance": money(r["balance"])} for r in wallet.list_accounts()]
+
+
+@app.post("/transfers", status_code=201)
+def create_transfer(
+    body: TransferIn,
+    idempotency_key: str = Header(alias="Idempotency-Key"),
+    x_admin_token: str | None = Header(default=None),
+):
+    require_admin(x_admin_token)
+    if body.from_account == body.to_account:
+        raise HTTPException(422, "Sender and receiver must be different")
+    if not 3 <= len(idempotency_key) <= 100:
+        raise HTTPException(422, "Idempotency-Key must contain 3-100 characters")
+    started = time.perf_counter()
+    try:
+        result = wallet.create_transfer(body.from_account, body.to_account, body.amount,
+                                        idempotency_key)
+    except wallet.AccountNotFound:
+        raise HTTPException(404, "Sender or receiver account not found")
+    except wallet.InsufficientBalance:
+        raise HTTPException(409, "Insufficient balance")
+    except wallet.IdempotencyConflict:
+        raise HTTPException(409, "Idempotency-Key was already used for a different transfer")
+
+    payload = public_transfer(result.transfer, result.receipt)
+    log_event(log, "transfer.posted" if result.created else "transfer.replayed",
+              transfer_id=payload["transfer_id"], amount=payload["amount"],
+              idempotency_key=idempotency_key, duration_ms=elapsed_ms(started))
+    # 201 for a new transfer, 200 when the same key returns the first one.
+    return JSONResponse(status_code=201 if result.created else 200, content=payload)
+
+
+@app.get("/transfers/{transfer_id}")
+def read_transfer(transfer_id: uuid.UUID):
+    transfer, receipt = wallet.get_transfer(transfer_id)
+    if not transfer:
+        raise HTTPException(404, "Transfer not found")
+    return public_transfer(transfer, receipt)
+
+
+@app.get("/ledger/{transfer_id}")
+def read_ledger(transfer_id: uuid.UUID):
+    rows = wallet.ledger_for(transfer_id)
+    if not rows:
+        raise HTTPException(404, "No ledger entries found")
+    return [{"entry_id": str(r["entry_id"]), "account_id": str(r["account_id"]),
+             "direction": r["direction"], "amount": money(r["amount"])} for r in rows]
+
+
+@app.get("/reconcile")
+def reconcile():
+    """B7 in one call: total balance and any transfer whose ledger is broken."""
+    result = wallet.reconcile()
+    return {"run_id": settings.run_id, "accounts": result["accounts"],
+            "transfers": result["transfers"],
+            "total_balance": money(result["total_balance"]),
+            "unbalanced_transfers": [str(r["transfer_id"])
+                                     for r in result["unbalanced_transfers"]]}
 
 
 @app.post("/files", status_code=201)
