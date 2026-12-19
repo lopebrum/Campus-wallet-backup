@@ -19,3 +19,7 @@ VIVA_CHEATSHEET.md
 
 # Holds the final commit hash, so it is submitted with the report, not committed
 evidence/run_manifest.txt
+
+# Scratch files from the final demo
+/lease-test.txt
+/receipt-*.json

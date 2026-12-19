@@ -1,5 +1,6 @@
-# Single-node endterm stack: one YugabyteDB node, one MinIO server,
-# the FastAPI service and one backup worker. Everything runs locally.
+# Campus Wallet stack. Everything runs locally on one Docker host.
+#   docker compose up -d                     endterm: yb1, minio, api, worker-1
+#   docker compose --profile cluster up -d   final:   + yb2, yb3, worker-2 (7 services)
 name: campus-wallet-backup
 
 x-app-env: &app-env
@@ -12,6 +13,8 @@ x-app-env: &app-env
   AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY}
   AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
   LEASE_SECONDS: ${LEASE_SECONDS:-15}
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-15000}
+  DB_CONNECT_TIMEOUT_SECONDS: ${DB_CONNECT_TIMEOUT_SECONDS:-5}
 
 # The app waits for both dependencies to report healthy, so a plain
 # `docker compose up --build -d` starts everything in the right order.
@@ -21,15 +24,19 @@ x-app-depends: &app-depends
   minio:
     condition: service_healthy
 
+# Settings shared by the three YugabyteDB nodes (same pinned image).
+# The image runs as uid 10001, but a new named volume is owned by root, so
+# yugabyted cannot create yb_data/conf; running as root fixes that.
+x-yb-node: &yb-node
+  image: yugabytedb/yugabyte:2026.1.3.2-b1
+  user: root
+  restart: unless-stopped
+
 # Host ports bind to 127.0.0.1 only, so nothing is reachable from the network.
 services:
   yb1:
-    image: yugabytedb/yugabyte:2026.1.3.2-b1
+    <<: *yb-node
     hostname: yb1
-    # This image runs as uid 10001, but a new named volume is owned by root,
-    # so yugabyted cannot create yb_data/conf. Running this one container as
-    # root fixes the volume permissions; its ports stay bound to 127.0.0.1.
-    user: root
     command: bin/yugabyted start --base_dir=/home/yugabyte/yb_data --background=false
     ports: ["127.0.0.1:5433:5433", "127.0.0.1:15433:15433"]
     volumes: ["yb1-data:/home/yugabyte/yb_data"]
@@ -39,7 +46,45 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
-    restart: unless-stopped
+
+  # yb2 and yb3 join yb1. With three nodes yugabyted raises the replication
+  # factor to 3, so every tablet has a Raft group of three replicas.
+  # No host ports: they are reached only over the Compose network.
+  yb2:
+    <<: *yb-node
+    hostname: yb2
+    profiles: ["cluster"]
+    command: bin/yugabyted start --join=yb1 --base_dir=/home/yugabyte/yb_data --background=false
+    volumes: ["yb2-data:/home/yugabyte/yb_data"]
+    # service_started, not service_healthy: after a full restart yb1 cannot
+    # become healthy until a majority of masters (yb2/yb3) is back, so
+    # waiting for "healthy" here would deadlock. A failed first join just
+    # restarts (restart: unless-stopped) until yb1 answers.
+    depends_on: [yb1]
+    healthcheck:
+      test: ["CMD", "postgres/bin/pg_isready", "-U", "yugabyte", "-h", "yb2", "-p", "5433"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  yb3:
+    <<: *yb-node
+    hostname: yb3
+    profiles: ["cluster"]
+    command: bin/yugabyted start --join=yb1 --base_dir=/home/yugabyte/yb_data --background=false
+    volumes: ["yb3-data:/home/yugabyte/yb_data"]
+    # service_started, not service_healthy: after a full restart yb1 cannot
+    # become healthy until a majority of masters (yb2/yb3) is back, so
+    # waiting for "healthy" here would deadlock. A failed first join just
+    # restarts (restart: unless-stopped) until yb1 answers.
+    depends_on: [yb1]
+    healthcheck:
+      test: ["CMD", "postgres/bin/pg_isready", "-U", "yugabyte", "-h", "yb3", "-p", "5433"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
   # Open-source S3-compatible object store, pinned to one release tag
   # (community mirror of the final upstream release; never :latest).
@@ -88,6 +133,20 @@ services:
     depends_on: *app-depends
     restart: unless-stopped
 
+  # Second worker for the lease-recovery experiment (B5).
+  backup-worker-2:
+    build: .
+    command: python -m app.worker
+    profiles: ["cluster"]
+    environment:
+      <<: *app-env
+      WORKER_ID: worker-2
+      WORKER_DELAY_SECONDS: ${WORKER_DELAY_SECONDS:-0}
+    depends_on: *app-depends
+    restart: unless-stopped
+
 volumes:
   yb1-data:
+  yb2-data:
+  yb3-data:
   minio-data:
