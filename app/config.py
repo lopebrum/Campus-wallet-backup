@@ -16,6 +16,8 @@ class Settings:
     worker_id: str = os.getenv("WORKER_ID", "worker-1")
     lease_seconds: int = int(os.getenv("LEASE_SECONDS", "15"))
     worker_delay_seconds: int = int(os.getenv("WORKER_DELAY_SECONDS", "0"))
+    db_connect_timeout_seconds: int = int(os.getenv("DB_CONNECT_TIMEOUT_SECONDS", "5"))
+    db_statement_timeout_ms: int = int(os.getenv("DB_STATEMENT_TIMEOUT_MS", "15000"))
 
 
 settings = Settings()

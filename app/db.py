@@ -1,11 +1,15 @@
 """YugabyteDB (YSQL) access: connection, schema setup and the file catalogue.
 
-This is the repository layer. The API and the worker call these functions
-and never write SQL themselves. Each function opens a short connection,
-runs one transaction and commits it.
+This is the repository layer for files and backup jobs. The API and the
+worker call these functions and never write SQL themselves. Each function
+opens a short connection, runs one transaction and commits it. Wallet SQL
+lives in wallet.py and receipt SQL in receipts.py, both built on connect()
+and run_in_transaction() from here.
 """
+import random
 import time
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -13,12 +17,48 @@ from psycopg.rows import dict_row
 
 from .config import settings
 
-FILE_COLUMNS = "file_id, run_id, owner_name, original_name, sha256, size_bytes, status"
+FILE_COLUMNS = ("file_id, run_id, owner_name, original_name, file_kind, transfer_id,"
+                " sha256, size_bytes, status")
 MAX_ATTEMPTS = 3
+TX_RETRIES = 5
 
 
 def connect():
-    return psycopg.connect(settings.database_url, row_factory=dict_row)
+    """Open a connection. With the multi-host DATABASE_URL, libpq tries
+    yb1, yb2, yb3 in order, so one stopped node does not block connecting.
+    statement_timeout makes a write that cannot reach a Raft majority fail
+    with an error instead of hanging."""
+    return psycopg.connect(
+        settings.database_url,
+        row_factory=dict_row,
+        connect_timeout=settings.db_connect_timeout_seconds,
+        options=f"-c statement_timeout={settings.db_statement_timeout_ms}",
+    )
+
+
+def run_in_transaction(work):
+    """Run work(conn) in one transaction, retrying on a conflict.
+
+    Two transfers that lock the same account can make YugabyteDB abort one
+    of them with a serialization error (SQLSTATE 40001) or a deadlock
+    (40P01). Nothing was committed, so it is safe to run the whole
+    transaction again; on the retry it sees the other one's result.
+    """
+    for attempt in range(1, TX_RETRIES + 1):
+        try:
+            with connect() as conn:
+                result = work(conn)
+                conn.commit()
+                return result
+        except (psycopg.errors.SerializationFailure, psycopg.errors.DeadlockDetected):
+            if attempt == TX_RETRIES:
+                raise
+            time.sleep(0.05 * attempt + random.uniform(0, 0.05))
+
+
+def money(value: Decimal) -> str:
+    """Format NUMERIC(14,2) values the same way everywhere: '25.00'."""
+    return f"{value:.2f}"
 
 
 def init_db(timeout_seconds: int = 120) -> None:
@@ -54,9 +94,9 @@ def insert_upload(file_id, owner_name, original_name, key, sha256, size_bytes) -
     """Record a new upload and its PENDING backup job in one transaction."""
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO files(file_id,run_id,owner_name,original_name,"
+            "INSERT INTO files(file_id,run_id,owner_name,original_name,file_kind,"
             "original_key,sha256,size_bytes,status) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,'UPLOADED')",
+            "VALUES (%s,%s,%s,%s,'UPLOAD',%s,%s,%s,'UPLOADED')",
             (file_id, settings.run_id, owner_name, original_name, key, sha256, size_bytes),
         )
         cur.execute(
